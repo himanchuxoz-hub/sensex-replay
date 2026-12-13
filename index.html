@@ -167,6 +167,8 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  .pane{flex:1 1 0!important;min-width:0}
  .pgreeks{display:none}
 }
+.ico-i{display:inline-block;margin-left:6px;font-size:12px;opacity:.55;cursor:pointer;vertical-align:middle}
+.ico-i:active{opacity:1}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#050505">
@@ -1042,7 +1044,7 @@ function drawPanes(){
 
 /* ============ sheets ============ */
 function openSheet(n){
-  S.sheet=n;S.sheetLive=['pos','ord','funds','pnl','chg','chain','levels'].includes(n);
+  S.sheet=n;S.sheetLive=['pos','ord','funds','pnl','chg','chain','levels','detail'].includes(n);
   if(n==='chain'){S.chainView='mid'}
   if(n==='defs')S.defTab=S.defTab||'tap';
   renderSheet(false);
@@ -1052,7 +1054,7 @@ function openSheet(n){
 function closeSheet(){S.sheet=null;$('ov').classList.remove('on');$('sheet').classList.remove('on')}
 function renderSheet(keepScroll){
   const b=$('shB'),top=b.scrollTop,left=(b.querySelector('.det')||{}).scrollLeft;
-  const R={pos:sPos,ord:sOrd,funds:sFunds,pnl:sPnl,chg:sChg,levels:sLevels,menu:sMenu,defs:sDefs,chain:sChain}[S.sheet];
+  const R={pos:sPos,ord:sOrd,funds:sFunds,pnl:sPnl,chg:sChg,levels:sLevels,menu:sMenu,defs:sDefs,chain:sChain,detail:sDetail}[S.sheet];
   const r=R();$('shT').textContent=r.t;b.innerHTML=r.h;
   if(keepScroll){b.scrollTop=top;const d=b.querySelector('.det');if(d&&left)d.scrollLeft=left}
 }
@@ -1185,7 +1187,7 @@ function sChain(){
     const isSel=sel&&sel.id===c.id;
     const bar='<i class="oib" style="'+(side==='C'?'right:6px':'left:6px')+';width:'+w+'px;background:'+(side==='C'?'#c6465a':'#1fae7a')+'"></i>';
     const chg='<td data-act="pick" data-id="'+c.id+'" class="'+(isSel?'sel ':'')+(ch>=0?'up':'dn')+'">'+(ch>=0?'+':'')+ch.toFixed(0)+'%</td>';
-    const ltp='<td data-act="pick" data-id="'+c.id+'" class="'+(isSel?'sel':'')+'">'+fmt2(q/100)+bar+'</td>';
+    const ltp='<td data-act="pick" data-id="'+c.id+'" class="'+(isSel?'sel':'')+'">'+fmt2(q/100)+bar+'<i class="ico-i" data-act="detail" data-id="'+c.id+'">ⓘ</i></td>';
     return side==='C'?chg+ltp:ltp+chg;
   };
   let h='<div class="chain"><div class="hd"><button class="pill" data-act="chainv" data-v="'+(v==='put'?'mid':'call')+'">‹ CALL</button><span class="pill" style="background:transparent;border:1px solid #333">10 Dec ⌄</span><button class="pill" data-act="chainv" data-v="'+(v==='call'?'mid':'put')+'">PUT ›</button></div>';
@@ -1207,11 +1209,64 @@ function sChain(){
       const m=s/60|0,x=mO(c,m),q=ltpAt(c,s),gk=greeks(q/100,spot,k,s,c.t==='CE');
       const ch=(q-day0(c))/Math.max(1,day0(c))*100;
       const atm=(k<=spot&&(ks[i+1]==null||ks[i+1]>spot));
-      h+='<tr class="'+(atm?'atmrow':'')+'" data-act="pick" data-id="'+c.id+'"><td class="k">'+k+'</td><td>'+fmt2(q/100)+'</td><td class="'+(ch>=0?'up':'dn')+'">'+(ch>=0?'+':'')+ch.toFixed(0)+'%</td><td>'+Math.round(x[5]/1000)+'K</td><td>'+Math.round(x[4]/1000)+'K</td><td>'+(gk?gk.iv.toFixed(1):'--')+'</td><td>'+(gk?gk.delta.toFixed(2):'--')+'</td><td>'+(gk?gk.gamma.toFixed(4):'--')+'</td><td>'+(gk?gk.theta.toFixed(1):'--')+'</td><td>'+(gk?gk.vega.toFixed(1):'--')+'</td></tr>';
+      h+='<tr class="'+(atm?'atmrow':'')+'" data-act="pick" data-id="'+c.id+'"><td class="k">'+k+'<i class="ico-i" data-act="detail" data-id="'+c.id+'">ⓘ</i></td><td>'+fmt2(q/100)+'</td><td class="'+(ch>=0?'up':'dn')+'">'+(ch>=0?'+':'')+ch.toFixed(0)+'%</td><td>'+Math.round(x[5]/1000)+'K</td><td>'+Math.round(x[4]/1000)+'K</td><td>'+(gk?gk.iv.toFixed(1):'--')+'</td><td>'+(gk?gk.delta.toFixed(2):'--')+'</td><td>'+(gk?gk.gamma.toFixed(4):'--')+'</td><td>'+(gk?gk.theta.toFixed(1):'--')+'</td><td>'+(gk?gk.vega.toFixed(1):'--')+'</td></tr>';
     });
     h+='</tbody></table></div><p class="mut" style="text-align:center;font-size:12px;margin:10px 0 0">Spot '+fmt2(spot)+' · IV and Greeks are calculated from the option price (Black-Scholes). Θ is per day, Vega per 1% IV. OI/Vol shown in thousands (OI is per minute data).</p>';
   }
   return{t:'Option chain',h:h+'</div>'};
+}
+
+
+/* ============ contract detail popup ============ */
+function dayStats(c,s){
+  const m=s/60|0,maxI=Math.min(m-c.f,c.o.length-1);
+  let hi,lo,vol=0,valSum=0;
+  if(maxI<0){const p=c.o[0];hi=p;lo=p}
+  else{
+    hi=-Infinity;lo=Infinity;
+    for(let i=0;i<=maxI;i++){
+      if(c.h[i]>hi)hi=c.h[i];
+      if(c.l[i]<lo)lo=c.l[i];
+      vol+=c.v[i];
+      valSum+=((c.o[i]+c.h[i]+c.l[i]+c.c[i])/4)*c.v[i];
+    }
+  }
+  const oi=mO(c,m)[5],oi0=mO(c,0)[5];
+  const avg=vol>0?valSum/vol:mO(c,m)[0];
+  return{hi,lo,vol,oi,oi0,avg,open:mO(c,0)[0]};
+}
+function depthRows(c,s){
+  const q=quote(c,s);
+  const tick=Math.max(5,Math.round(q.ltp*0.0006/5)*5)||5;
+  const rows=[];
+  for(let i=0;i<5;i++){
+    rows.push({bidQty:(5-i)*LOT*2,bidPx:Math.max(5,q.bid-i*tick),askPx:q.ask+i*tick,askQty:(5-i)*LOT*2});
+  }
+  return rows;
+}
+function sDetail(){
+  const c=CON[S.detId];
+  if(!c)return{t:'Contract detail',h:'<p class="mut" style="text-align:center;padding:26px 0">No contract selected</p>'};
+  const s=S.sec,q=quote(c,s),ds=dayStats(c,s);
+  const ch=(q.ltp-ds.open)/Math.max(1,ds.open)*100;
+  const chOi=ds.oi-ds.oi0,chOiPct=ds.oi0?chOi/ds.oi0*100:0;
+  const rows=depthRows(c,s);
+  let h='<div class="card" style="margin-bottom:12px"><div class="t"><span style="font-size:16px">'+nameOf(c).replace('SENSEX 10 DEC ','SENSEX 10 Dec ')+'</span></div>'
+   +'<div style="font-size:24px;font-weight:700;margin-top:6px">'+fmt2(q.ltp/100)+' <small style="font-size:14px;font-weight:500" class="'+(ch>=0?'up':'dn')+'">'+(ch>=0?'+':'')+ch.toFixed(2)+'%</small></div></div>';
+  h+='<div class="box"><b>Market depth</b><div class="mut" style="font-size:12px;margin:2px 0 8px">Simulated from practice bid/ask spread (not a real order book)</div>'
+   +'<table class="chain"><thead><tr><th>Qty</th><th>Bid</th><th>Offer</th><th>Qty</th></tr></thead><tbody>'
+   +rows.map(r=>'<tr><td>'+r.bidQty+'</td><td class="up">'+fmt2(r.bidPx/100)+'</td><td class="dn">'+fmt2(r.askPx/100)+'</td><td>'+r.askQty+'</td></tr>').join('')
+   +'</tbody></table></div>';
+  h+='<div class="box"><div class="row"><span>Day open</span><b>'+fmt2(ds.open/100)+'</b></div>'
+   +'<div class="row"><span>Day high</span><b>'+fmt2(ds.hi/100)+'</b></div>'
+   +'<div class="row"><span>Day low</span><b>'+fmt2(ds.lo/100)+'</b></div>'
+   +'<div class="row"><span>Open interest</span><b>'+Math.round(ds.oi).toLocaleString('en-IN')+'</b></div>'
+   +'<div class="row"><span>Change in OI</span><b class="'+(chOi>=0?'up':'dn')+'">'+(chOi>=0?'+':'')+Math.round(chOi).toLocaleString('en-IN')+' ('+chOiPct.toFixed(0)+'%)</b></div>'
+   +'<div class="row"><span>Avg traded price</span><b>'+fmt2(ds.avg/100)+'</b></div>'
+   +'<div class="row"><span>Volume</span><b>'+Math.round(ds.vol).toLocaleString('en-IN')+'</b></div>'
+   +'<div class="row"><span>Last traded time</span><b>'+clockStr(s)+'</b></div></div>';
+  h+='<div style="display:flex;gap:10px;margin-top:14px"><button class="btn" style="flex:1;background:#0c7a4f" data-act="dbuy" data-id="'+c.id+'">Buy</button><button class="btn" style="flex:1;background:#c0243a" data-act="dsell" data-id="'+c.id+'">Sell</button></div>';
+  return{t:'Contract detail',h};
 }
 
 /* ============ actions ============ */
@@ -1271,6 +1326,9 @@ function act(a,d,el){
     case 'focus':setFocus(S.focus===d.p?null:d.p);break;
     case 'full':goFull(!document.fullscreenElement);break;
     case 'pick':pickContract(d.id);return;
+    case 'detail':S.detId=+d.id;openSheet('detail');return;
+    case 'dbuy':pickContract(+d.id);oneTap('BUY');return;
+    case 'dsell':pickContract(+d.id);oneTap('SELL');return;
     case 'exit':exitPos(d.id);break;
     case 'exitall':exitAll();break;
     case 'addlot':{const p=S.pos[d.id];const c=CON[d.id];const dir=+d.d;const long=p.qty>0;const q=quote(c,S.sec);placeOrder({cid:d.id,side:long?(dir>0?'BUY':'SELL'):(dir>0?'SELL':'BUY'),qty:LOT,type:'MARKET',price:q.ltp,tag:''});break}
