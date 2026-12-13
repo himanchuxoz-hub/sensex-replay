@@ -6,13 +6,18 @@
 <title>Sensex Replay Simulator</title>
 <meta name="claude:search" content="A practice trading simulator that replays one real Sensex options day second by second, from 09:15 to 15:30. Dark mobile screen with a spot candlestick chart, an option chart, an option chain with IV and Greeks, buy/sell buttons, positions, orders, funds, charges and P&amp;L. Similar to a broker app's paper-trading replay.">
 <style>
-:root{--bg:#050505;--card:#141414;--card2:#1c1c1c;--line:#272727;--tx:#ececec;--mut:#8b8b8b;--up:#1fae7a;--dn:#e5334b;--acc:#b5126f;--chip:#1f1f1f;--blue:#3d6bff}
+/* dark is default, light overrides via [data-theme=light] */
+:root{--bg:#050505;--card:#141414;--card2:#1c1c1c;--line:#272727;--tx:#ececec;--mut:#8b8b8b;--up:#1fae7a;--dn:#e5334b;--acc:#b5126f;--chip:#1f1f1f;--blue:#3d6bff;
+ --body:#000;--grid:#222;--gridtxt:#bdbdbd;--timetxt:#9a9a9a;--seg:#242424;--segon:#f4f4f4;--segontx:#111;--input:#242424;--inputb:#333;--sheetbg:#171717;--boxbg:#1b1b1b;--boxb:#2c2c2c;--rowline:#262626;--btnbg:#f3f3f3;--btnsec:#2a2a2a;--btnsectx:#eee;--cardbg:#1d1d1d;--chainbg:#161616;--chainsel:#2f2f2f;--toastbg:#2b2b2b;--toastb:#3a3a3a;--splashbg:#050505}
+[data-theme="light"]{--iconcol:#15151a;--bg:#f4f4f6;--card:#ffffff;--card2:#f0f0f3;--line:#e3e3e8;--tx:#15151a;--mut:#6b6b74;--chip:#ebebef;
+ --body:#e8e8ec;--grid:#eceef2;--gridtxt:#55555c;--timetxt:#6b6b74;--seg:#e9e9ee;--segon:#15151a;--segontx:#fff;--input:#eef0f3;--inputb:#d6d6dd;--sheetbg:#ffffff;--boxbg:#f6f6f9;--boxb:#e1e1e7;--rowline:#ececf0;--btnbg:#15151a;--btnsec:#eceef2;--btnsectx:#15151a;--cardbg:#f6f6f9;--chainbg:#f0f0f4;--chainsel:#e2e2ea;--toastbg:#ffffff;--toastb:#d8d8df;--splashbg:#f4f4f6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Gujarati",sans-serif;overscroll-behavior:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:var(--body);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Gujarati",sans-serif;overscroll-behavior:none;touch-action:manipulation}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input,select{font:inherit;color:inherit}
-#app{position:relative;max-width:520px;height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+#app{position:relative;max-width:520px;height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);overflow:hidden}
 .top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px}
+--iconcol:#eee;
 .rb{width:42px;height:42px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;flex:none;font-size:18px}
 .rb svg{width:20px;height:20px}
 .chips{display:flex;gap:8px;overflow-x:auto;flex:1;scrollbar-width:none;min-width:0}
@@ -33,19 +38,19 @@ input,select{font:inherit;color:inherit}
 .pgreeks{font-size:11.5px;color:var(--mut);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
 .pgreeks b{color:var(--tx);font-weight:500}
 .pc{display:flex;gap:6px;align-items:center;flex:none}
-.pill{height:34px;border-radius:17px;background:#242424;padding:0 12px;display:flex;align-items:center;font-size:14px;gap:4px}
-select.pill{appearance:none;-webkit-appearance:none;border:0;background:#242424;padding:0 10px;color:var(--tx)}
+.pill{height:34px;border-radius:17px;background:var(--chip);padding:0 12px;display:flex;align-items:center;font-size:14px;gap:4px}
+select.pill{appearance:none;-webkit-appearance:none;border:0;background:var(--chip);padding:0 10px;color:var(--tx)}
 .cv{flex:1;min-height:0;position:relative}
 canvas{width:100%;height:100%;display:block;touch-action:none}
 .split{height:20px;display:flex;align-items:center;justify-content:center;touch-action:none;flex:none}
 .split i{width:56px;height:5px;border-radius:3px;background:#e8e8e8}
-.ord{background:var(--card);border-radius:22px 22px 0 0;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);flex:none;margin-top:0}
+.ord{background:var(--card);color:var(--tx);border-radius:22px 22px 0 0;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);flex:none;margin-top:0}
 .otabs{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:10px}
-.seg{display:flex;background:#242424;border-radius:22px;padding:4px;gap:2px}
-.seg button{height:38px;border-radius:19px;padding:0 20px;font-size:16px;color:#c8c8c8}
-.seg button.on{background:#f4f4f4;color:#111;font-weight:600}
+.seg{display:flex;background:var(--seg);border-radius:22px;padding:4px;gap:2px}
+.seg button{height:38px;border-radius:19px;padding:0 20px;font-size:16px;color:var(--mut)}
+.seg button.on{background:var(--segon);color:var(--segontx);font-weight:600}
 .seg.sm button{height:32px;padding:0 14px;font-size:14px}
-.rb.sm{width:40px;height:40px;background:#242424}
+.rb.sm{width:40px;height:40px;background:var(--chip)}
 .obody{display:flex;gap:10px;align-items:stretch}
 .bs{flex:1;border-radius:26px;height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600;font-size:16px;line-height:1.15}
 .bs span{font-size:22px}
@@ -60,10 +65,12 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .col{flex:1;display:flex;flex-direction:column}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .form label{font-size:12px;color:var(--mut);display:block;margin-bottom:3px}
-.form input{width:100%;height:42px;border-radius:12px;background:#242424;border:1px solid #333;padding:0 12px;font-size:16px}
+.form input{width:100%;height:42px;border-radius:12px;background:var(--input);border:1px solid var(--inputb);padding:0 12px;font-size:16px;color:var(--tx)}
 .ov{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:30;display:none}
 .ov.on{display:block}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:90%;background:#171717;border-radius:24px 24px 0 0;z-index:31;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#app[data-theme="light"] .rb svg,#app[data-theme="light"] .otabs svg{stroke:#15151a}
+#app[data-theme="light"] #bPlay svg,#app[data-theme="light"] .rb[data-act=sheet] svg{fill:#15151a}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:90%;background:var(--sheetbg);border-radius:24px 24px 0 0;z-index:31;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
 .sheet.on{display:flex}
 .sh{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 10px;font-size:22px;font-weight:600}
 .sh button{font-size:26px;color:#ddd;width:36px;height:36px}
@@ -71,24 +78,25 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .tabs{display:flex;border-bottom:1px solid var(--line);margin:0 -16px 12px}
 .tabs button{flex:1;padding:12px 0;font-size:17px;color:#aaa;border-bottom:2px solid transparent}
 .tabs button.on{color:#fff;border-color:#fff}
-.box{border:1px solid #2c2c2c;border-radius:18px;padding:14px;margin-bottom:12px;background:#1b1b1b}
+.box{border:1px solid var(--boxb);border-radius:18px;padding:14px;margin-bottom:12px;background:var(--boxbg)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;font-size:15px}
 .row small{color:var(--mut);display:block;font-size:12.5px;margin-top:2px}
-.row+.row{border-top:1px solid #262626}
-.btn{height:50px;border-radius:25px;background:#f3f3f3;color:#111;font-weight:600;font-size:17px;width:100%}
-.btn.sec{background:#2a2a2a;color:#eee}
+.row+.row{border-top:1px solid var(--rowline)}
+#app[data-theme="light"] .bs span,#app[data-theme="light"] .pp,#app[data-theme="light"] #cvS,#app[data-theme="light"] #cvO{color-scheme:light}
+.btn{height:50px;border-radius:25px;background:var(--btnbg);color:var(--bg);font-weight:600;font-size:17px;width:100%}
+.btn.sec{background:var(--btnsec);color:var(--btnsectx)}
 .btn.sm{height:38px;border-radius:19px;font-size:14px;width:auto;padding:0 16px}
 .btn.red{background:#d6293f;color:#fff}
-.tog{width:52px;height:30px;border-radius:15px;background:#3a3a3a;position:relative;flex:none}
+.tog{width:52px;height:30px;border-radius:15px;background:var(--seg);position:relative;flex:none}
 .tog i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#aaa;transition:.15s}
 .tog.on{background:var(--acc)}.tog.on i{left:25px;background:#fff}
-.numin{width:110px;height:42px;border-radius:12px;background:#242424;border:1px solid #333;text-align:right;padding:0 12px;font-size:16px}
-.card{background:#1d1d1d;border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.numin{width:110px;height:42px;border-radius:12px;background:var(--input);border:1px solid var(--inputb);text-align:right;padding:0 12px;font-size:16px;color:var(--tx)}
+.card{background:var(--cardbg);border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .card .t{display:flex;justify-content:space-between;font-size:16px;font-weight:600}
 .card .s{display:flex;justify-content:space-between;font-size:13px;color:#aaa;margin-top:6px}
 .card .a{display:flex;gap:8px;margin-top:10px}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.sum div{background:#1d1d1d;border-radius:14px;padding:10px 12px}
+.sum div{background:var(--cardbg);border-radius:14px;padding:10px 12px}
 .sum small{display:block;color:var(--mut);font-size:12px;margin-bottom:3px}
 .sum b{font-size:18px}
 .big{font-size:30px;font-weight:700}
@@ -97,33 +105,33 @@ table.tb th{color:var(--mut);font-weight:500;text-align:right;padding:6px 4px;bo
 table.tb td{padding:7px 4px;text-align:right;border-bottom:1px solid #202020}
 table.tb th:first-child,table.tb td:first-child{text-align:left}
 .chain{width:100%;border-collapse:collapse;font-size:15px}
-.chain th{color:#cfcfcf;font-weight:500;padding:12px 4px;font-size:14px;position:sticky;top:54px;background:#171717;z-index:2}
+.chain th{color:var(--mut);font-weight:500;padding:12px 4px;font-size:14px;position:sticky;top:54px;background:var(--sheetbg);z-index:2}
 .chain td{text-align:center;padding:14px 2px 16px;position:relative}
-.chain td.k{font-weight:600;border-left:1px solid #2a2a2a;border-right:1px solid #2a2a2a;background:#161616}
-.chain td.sel{background:#2f2f2f}
+.chain td.k{font-weight:600;border-left:1px solid var(--boxb);border-right:1px solid var(--boxb);background:var(--chainbg)}
+.chain td.sel{background:var(--chainsel)}
 .chain td .oib{position:absolute;bottom:5px;height:2px;border-radius:2px;opacity:.75}
 .chain tr.atm td.k{color:#fff}
 .spl{position:absolute;left:0;right:0;top:-18px;display:flex;align-items:center;justify-content:center;z-index:1;pointer-events:none}
 .spl:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px solid #ddd}
-.spl span{position:relative;background:#fff;color:#111;border-radius:18px;padding:7px 16px;font-size:15px;font-weight:600}
-.chain .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;background:#171717;z-index:3;padding:2px 0 8px;height:54px}
+.spl span{position:relative;background:var(--tx);color:var(--bg);border-radius:18px;padding:7px 16px;font-size:15px;font-weight:600}
+.chain .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;background:var(--sheetbg);z-index:3;padding:2px 0 8px;height:54px}
 .det{overflow-x:auto}
 .det table{min-width:640px}
 .leg{display:flex;gap:8px;justify-content:center;margin-top:8px;font-size:13px}
 .leg span{padding:5px 12px;border-radius:14px}
 .toast{position:absolute;top:calc(env(safe-area-inset-top) + 64px);left:12px;right:12px;z-index:50;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
-.toast div{background:#2b2b2b;border:1px solid #3a3a3a;border-radius:14px;padding:10px 14px;font-size:14px;max-width:100%;box-shadow:0 4px 16px rgba(0,0,0,.5);animation:tin .2s}
+.toast div{background:var(--toastbg);color:var(--tx);border:1px solid var(--toastb);border-radius:14px;padding:10px 14px;font-size:14px;max-width:100%;box-shadow:0 4px 16px rgba(0,0,0,.35);animation:tin .2s}
 .toast div.ok{border-color:#1b6e48}.toast div.bad{border-color:#8f2433}
 @keyframes tin{from{opacity:0;transform:translateY(-6px)}}
-.splash{position:absolute;inset:0;z-index:60;background:#050505;display:flex;flex-direction:column;justify-content:center;padding:28px;gap:14px}
+.splash{position:absolute;inset:0;z-index:60;background:var(--splashbg);color:var(--tx);display:flex;flex-direction:column;justify-content:center;padding:28px;gap:14px}
 .splash h1{margin:0;font-size:30px}
 .splash p{margin:0;color:#bbb;font-size:15px;line-height:1.5}
 .splash .k{display:flex;gap:10px;flex-wrap:wrap}
-.splash .k span{background:#1d1d1d;border-radius:12px;padding:8px 12px;font-size:14px}
+.splash .k span{background:var(--cardbg);border-radius:12px;padding:8px 12px;font-size:14px}
 .hide{display:none!important}
 .srow{display:flex;gap:8px;flex-wrap:wrap}
-.srow button{height:42px;min-width:56px;padding:0 14px;border-radius:21px;background:#262626;font-size:15px}
-.srow button.on{background:#f3f3f3;color:#111;font-weight:600}
+.srow button{height:42px;min-width:56px;padding:0 14px;border-radius:21px;background:var(--chip);color:var(--tx);font-size:15px}
+.srow button.on{background:var(--segon);color:var(--segontx);font-weight:600}
 /* compact layout */
 .top{gap:6px;padding:calc(env(safe-area-inset-top) + 5px) 6px 5px}
 .rb{width:34px;height:34px}.rb svg{width:17px;height:17px}
@@ -196,7 +204,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 <link rel="icon" href="icon-192.png">
 </head>
 <body>
-<div id="app">
+<div id="app" data-theme="dark">
   <div class="home" id="home">
     <div class="hhead"><b>SENSEX Practice</b><button class="rb" data-act="sheet" data-n="menu" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="var(--iconcol)" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div>
     <div class="hbody">
@@ -231,7 +239,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       <button class="chip" data-act="sheet" data-n="funds">Funds</button>
       <button class="chip" data-act="sheet" data-n="chg">Charges</button>
     </div>
-    <button class="rb" data-act="sheet" data-n="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="#eee"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+    <button class="rb" data-act="sheet" data-n="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="var(--iconcol)"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
   </div>
   <div class="bar"><i id="prog"></i></div>
 
@@ -682,8 +690,11 @@ function buildCandles(kind,tf,c){
 /* ============ chart drawing ============ */
 const RIGHT=3,LEFT=8;
 const newView=()=>({vis:40,off:0,ys:1,yo:0});
-let LV=false,USER={};
-try{LV=localStorage.getItem('sxsim_lv2')==='1';USER=JSON.parse(localStorage.getItem('sxsim_lines')||'{}')||{}}catch(e){}
+let LV=false,USER={},THEME='dark';
+try{LV=localStorage.getItem('sxsim_lv2')==='1';USER=JSON.parse(localStorage.getItem('sxsim_lines')||'{}')||{};THEME=localStorage.getItem('sxsim_theme')||'dark'}catch(e){}
+let TCOL={grid:'#222',gridtxt:'#bdbdbd',timetxt:'#9a9a9a',marktxt:'#d8d8d8'};
+function refreshThemeColors(){const cs=getComputedStyle($('app'));TCOL={grid:cs.getPropertyValue('--grid').trim()||'#222',gridtxt:cs.getPropertyValue('--gridtxt').trim()||'#bdbdbd',timetxt:cs.getPropertyValue('--timetxt').trim()||'#9a9a9a',marktxt:cs.getPropertyValue('--gridtxt').trim()||'#d8d8d8'}}
+function applyTheme(){$('app').setAttribute('data-theme',THEME);try{localStorage.setItem('sxsim_theme',THEME)}catch(e){}refreshThemeColors();markDirty()}
 function saveLines(){try{localStorage.setItem('sxsim_lv2',LV?'1':'0');localStorage.setItem('sxsim_lines',JSON.stringify(USER))}catch(e){}}
 const lineKey=k=>k==='s'?'spot':'c'+S.sel;
 function autoLevels(kind,c){
@@ -735,11 +746,11 @@ function drawChart(cv,P){
   const steps=[0.05,0.1,0.25,0.5,1,2,2.5,5,10,20,25,50,100,200,250,500,1000,2000,5000,10000,20000];
   const raw=range/Math.max(3,Math.floor(priceH/34));let st=steps.find(q=>q*100>=raw);st=st!=null?st*100:raw;
   g.lineWidth=1;g.textAlign='left';
-  for(let v=Math.ceil(mn/st)*st;v<mx;v+=st){const y=Math.round(Y(v))+.5;if(y<6||y>plotH-6)continue;g.strokeStyle='#222';g.beginPath();g.moveTo(0,y);g.lineTo(plotW,y);g.stroke();g.fillStyle='#bdbdbd';g.fillText(P.fmtAxis(v),plotW+6,y)}
+  for(let v=Math.ceil(mn/st)*st;v<mx;v+=st){const y=Math.round(Y(v))+.5;if(y<6||y>plotH-6)continue;g.strokeStyle=TCOL.grid;g.beginPath();g.moveTo(0,y);g.lineTo(plotW,y);g.stroke();g.fillStyle=TCOL.gridtxt;g.fillText(P.fmtAxis(v),plotW+6,y)}
   // time grid
   g.textAlign='center';
   const every=Math.max(1,Math.ceil(56/sw));
-  sl.forEach(i=>{if(i%every)return;const x=X(i);g.strokeStyle='#1c1c1c';g.beginPath();g.moveTo(x,0);g.lineTo(x,plotH);g.stroke();if(x>16&&x<plotW-16){g.fillStyle='#9a9a9a';g.fillText(hm(all[i].t),x,H-8)}});
+  sl.forEach(i=>{if(i%every)return;const x=X(i);g.strokeStyle=TCOL.grid;g.beginPath();g.moveTo(x,0);g.lineTo(x,plotH);g.stroke();if(x>16&&x<plotW-16){g.fillStyle=TCOL.timetxt;g.fillText((P.fmtTime||hm)(all[i].t),x,H-8)}});
   g.save();g.beginPath();g.rect(0,0,plotW,plotH);g.clip();
   let vm=0;sl.forEach(i=>{vm=Math.max(vm,all[i].v)});
   const bw=Math.max(1,sw*0.64);
@@ -760,7 +771,7 @@ function drawChart(cv,P){
   // high and low of the visible candles
   if(sl.length>1){
     let hi=sl[0],lo=sl[0];sl.forEach(i=>{if(all[i].h>all[hi].h)hi=i;if(all[i].l<all[lo].l)lo=i});
-    g.font='11px -apple-system,Segoe UI,Roboto,sans-serif';g.fillStyle='#d8d8d8';
+    g.font='11px -apple-system,Segoe UI,Roboto,sans-serif';g.fillStyle=TCOL.marktxt;
     [[hi,all[hi].h],[lo,all[lo].l]].forEach(([i,v])=>{const x=X(i),y=Y(v);if(!seen(y))return;const L=x>plotW*.6;g.beginPath();g.arc(L?x-10:x+10,y,2,0,6.3);g.fill();g.fillRect(L?x-10:x,y,10,1);g.textAlign=L?'right':'left';g.fillText(P.fmtAxis(v),L?x-15:x+15,y)});
   }
   // where trades were taken
@@ -782,7 +793,7 @@ function drawChart(cv,P){
     const tw=Math.max(g.measureText(t1).width,g.measureText(t2).width)+18,bx=x<plotW/2?plotW-tw-4:4;
     g.fillStyle='rgba(30,30,30,.95)';rr(g,bx,4,tw,36,9);g.fill();
     g.fillStyle='#eee';g.textAlign='left';g.fillText(t1,bx+9,15);g.fillText(t2,bx+9,30);
-    const lx=cl(x,22,plotW-22);g.fillStyle='#e8e8e8';rr(g,lx-22,plotH,44,17,8);g.fill();g.fillStyle='#111';g.textAlign='center';g.fillText(hm(k.t),lx,plotH+9);
+    const lx=cl(x,22,plotW-22);g.fillStyle='#e8e8e8';rr(g,lx-22,plotH,44,17,8);g.fill();g.fillStyle='#111';g.textAlign='center';g.fillText((P.fmtTime||hm)(k.t),lx,plotH+9);
   }
   cv._geo={sw,plotW,priceH,mx,mn,rightIdx,n,Y};
 }
@@ -1039,7 +1050,7 @@ function render(){
   $('cClock').textContent=clockStr(s);
   $('prog').style.width=(s/LAST*100)+'%';
   $('cSpeed').textContent=S.speed+'x';
-  $('bPlay').innerHTML=S.running?'<svg viewBox="0 0 24 24" fill="#eee"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="#eee"><path d="M7 4.5v15l12-7.5z"/></svg>';
+  $('bPlay').innerHTML=S.running?'<svg viewBox="0 0 24 24" fill="var(--iconcol)"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="var(--iconcol)"><path d="M7 4.5v15l12-7.5z"/></svg>';
   const np=netPnl();
   $('cPnl').innerHTML='P&amp;L <b class="'+(np>=0?'up':'dn')+'">'+(np<0?'-':'')+rs0(np)+'</b>';
   // spot
@@ -1184,6 +1195,7 @@ function tog(on,act,extra){return '<button class="tog '+(on?'on':'')+'" data-act
 function sMenu(){
   let h='<div class="box"><div class="row"><span>Replay speed</span></div><div class="srow">'+SPEEDS.map(v=>'<button class="'+(S.speed===v?'on':'')+'" data-act="setspeed" data-v="'+v+'">'+v+'x</button>').join('')+'</div></div>'
   +'<div class="box"><div class="row"><span>Jump forward to time</span></div><div class="srow" style="align-items:center"><input class="numin" style="width:150px;text-align:center" type="time" step="1" id="jt" min="09:15:00" max="15:29:00" value="'+clockStr(S.sec).slice(0,8)+'"><button class="btn sm" data-act="jump">Go</button></div><p class="mut" style="font-size:12.5px;margin:8px 0 0">Orders and SL/TP are checked on every skipped second.</p></div>'
+  +'<div class="box"><div class="row"><span>Dark mode</span>'+tog(THEME==='dark','toggletheme')+'</div></div>'
   +'<div class="box">'
   +'<div class="row"><span>Realistic bid/ask spread<small>OFF = fills at LTP</small></span>'+tog(CFG.spread,'setspread')+'</div>'
   +'<div class="row"><span>Market order slippage<small>ticks of ₹0.05</small></span><input class="numin" id="cSlip" type="number" min="0" max="40" value="'+CFG.slip+'"></div>'
@@ -1264,28 +1276,81 @@ function sChain(){
 
 
 /* ============ historical data (spot + futures) ============ */
-function miniChart(id,candles,color){
-  const cv=$(id);if(!cv||!candles||!candles.length)return;
-  const ctx=cv.getContext('2d');
-  const dpr=window.devicePixelRatio||1,w=cv.clientWidth||300,h=cv.clientHeight||140;
-  cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,w,h);
-  const closes=candles.map(c=>c[4]);
-  let lo=Math.min(...closes),hi=Math.max(...closes);
-  if(hi===lo){hi+=1;lo-=1}
-  const pad=8;
-  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
-  candles.forEach((c,i)=>{
-    const x=pad+(w-2*pad)*(i/Math.max(1,candles.length-1));
-    const y=h-pad-(h-2*pad)*((c[4]-lo)/(hi-lo));
-    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  });
-  ctx.stroke();
+const HV={view:{s:newView(),f:newView()},cross:{s:null,f:null}};
+let HCS={s:null,f:null};
+function histCandles(key){
+  if(HCS[key])return HCS[key];
+  const src=key==='s'?(HIST&&HIST.spot):(HIST&&HIST.fut);
+  const cs=(src||[]).map(c=>({t:c[0],o:c[1],h:c[2],l:c[3],c:c[4],v:c[5]}));
+  HCS[key]=cs;return cs;
 }
+let histRaf=0;
+function redrawHist(){if(!histRaf)histRaf=requestAnimationFrame(()=>{histRaf=0;drawHistCharts()})}
+function bindHistChart(cv,key){
+  const pts=new Map();let mode=null,st=null,hold=0,lastTap=0;
+  const V=()=>HV.view[key];
+  const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  const setCross=p=>{const g=cv._geo;if(!g)return;const i=cl(Math.round(g.rightIdx+0.5-(g.plotW-p.x)/g.sw-0.5),0,g.n-1);const y=cl(p.y,2,g.priceH+2);HV.cross[key]={i,p:Math.round((g.mx-(y-2)/g.priceH*(g.mx-g.mn))/5)*5}};
+  const one=p=>{const v=V();st={x:p.x,y:p.y,off:v.off,ys:v.ys,yo:v.yo,vert:v.ys!==1||v.yo!==0}};
+  cv.addEventListener('pointerdown',e=>{
+    const p=pos(e);pts.set(e.pointerId,p);try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    clearTimeout(hold);const g=cv._geo;
+    if(pts.size===1){
+      one(p);mode=(g&&p.x>g.plotW)?'axis':'tap';
+      if(mode==='tap')hold=setTimeout(()=>{mode='cross';setCross(p);if(navigator.vibrate)navigator.vibrate(15);redrawHist()},350);
+    }else if(pts.size===2){
+      const[a,b]=[...pts.values()],dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),v=V(),mx=(a.x+b.x)/2;
+      mode=dy>dx*1.4?'pinchY':'pinchX';
+      st={d:Math.max(24,mode==='pinchY'?dy:dx),vis:v.vis,ys:v.ys,anchor:g?g.rightIdx-(g.plotW-mx)/g.sw:0};
+    }
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId))return;const p=pos(e);pts.set(e.pointerId,p);
+    const g=cv._geo,v=V();if(!st)return;
+    if(mode==='pinchX'||mode==='pinchY'){
+      if(pts.size<2||!g)return;const[a,b]=[...pts.values()];
+      const d=Math.max(24,mode==='pinchY'?Math.abs(a.y-b.y):Math.abs(a.x-b.x)),f=d/st.d;
+      if(mode==='pinchY')v.ys=cl(st.ys*f,0.25,15);
+      else{v.vis=cl(st.vis/f,10,375);const sw=(g.plotW-LEFT)/v.vis,mx=(a.x+b.x)/2;v.off=g.n-1+RIGHT-(st.anchor+(g.plotW-mx)/sw)}
+    }else if(mode==='axis'){v.ys=cl(st.ys*Math.exp((st.y-p.y)/140),0.25,15)}
+    else if(mode==='cross'){setCross(p)}
+    else if(mode==='tap'||mode==='pan'){
+      if(!g)return;
+      const dx=p.x-st.x,dy=p.y-st.y;
+      if(mode==='tap'){if(Math.hypot(dx,dy)<8)return;clearTimeout(hold);mode='pan';if(Math.abs(dy)>Math.abs(dx)*1.3)st.vert=true}
+      v.off=st.off+dx/g.sw;if(st.vert)v.yo=st.yo+dy/g.priceH/v.ys;
+    }
+    redrawHist();
+  });
+  const end=e=>{
+    if(!pts.has(e.pointerId))return;const p=pos(e);pts.delete(e.pointerId);clearTimeout(hold);
+    if(pts.size===1){one([...pts.values()][0]);mode='pan';return}
+    if(pts.size)return;
+    if(e.type==='pointerup'&&(mode==='tap'||(mode==='axis'&&Math.abs(p.y-st.y)<6))){
+      const now=Date.now();
+      if(now-lastTap<300){HV.view[key]=newView();HV.cross[key]=null;lastTap=0}
+      else{lastTap=now;if(mode==='tap'){if(HV.cross[key])HV.cross[key]=null;else setCross(p)}}
+      redrawHist();
+    }
+    mode=null;
+  };
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('wheel',e=>{e.preventDefault();const v=V();const g=cv._geo;if(e.shiftKey||(g&&pos(e).x>g.plotW))v.ys=cl(v.ys*Math.exp(-e.deltaY/400),0.25,15);else v.vis=cl(v.vis*Math.exp(e.deltaY/400),10,375);redrawHist()},{passive:false});
+}
+function histFmtTime(t){const d=new Date(t);return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]}
 function drawHistCharts(){
-  if(!HIST)return;
-  if(HIST.spot&&HIST.spot.length)miniChart('histCvSpot',HIST.spot,'#3a9bff');
-  if(HIST.fut&&HIST.fut.length)miniChart('histCvFut',HIST.fut,'#e0a030');
+  const fmtAxis=v=>fmt2(v/100);
+  const cvS=$('histCvSpot');
+  if(cvS){
+    const cs=histCandles('s');
+    if(cs.length){if(!cvS._bound){bindHistChart(cvS,'s');cvS._bound=true}drawChart(cvS,{cs,view:HV.view.s,cross:HV.cross.s,items:[],levels:[],user:[],marks:[],fmtAxis,fmtTime:histFmtTime})}
+  }
+  const cvF=$('histCvFut');
+  if(cvF){
+    const cs=histCandles('f');
+    if(cs.length){if(!cvF._bound){bindHistChart(cvF,'f');cvF._bound=true}drawChart(cvF,{cs,view:HV.view.f,cross:HV.cross.f,items:[],levels:[],user:[],marks:[],fmtAxis,fmtTime:histFmtTime})}
+  }
 }
 function sHist(){
   const hasSpot=HIST&&HIST.spot&&HIST.spot.length,hasFut=HIST&&HIST.fut&&HIST.fut.length;
@@ -1294,25 +1359,21 @@ function sHist(){
   }
   let h='';
   if(hasSpot){
-    const sc=HIST.spot,first=sc[0],last=sc[sc.length-1];
-    const hi=Math.max(...sc.map(c=>c[2])),lo=Math.min(...sc.map(c=>c[3]));
-    const d0=new Date(first[0]).toISOString().slice(0,10),d1=new Date(last[0]).toISOString().slice(0,10);
-    h+='<div class="box"><b>SENSEX Spot · Daily</b><div class="mut" style="font-size:12px;margin:2px 0 8px">'+d0+' to '+d1+' ('+sc.length+' days)</div>'
-     +'<canvas id="histCvSpot" style="width:100%;height:140px;display:block"></canvas>'
-     +'<div class="row" style="margin-top:8px"><span>All-time high</span><b>'+fmt2(hi/100)+'</b></div>'
-     +'<div class="row"><span>All-time low</span><b>'+fmt2(lo/100)+'</b></div>'
-     +'<div class="row"><span>Latest close</span><b>'+fmt2(last[4]/100)+'</b></div></div>';
+    const sc=HIST.spot,last=sc[sc.length-1];
+    h+='<div class="box" style="padding:10px 0 14px"><div style="padding:0 14px"><b>SENSEX Spot · Daily</b><div class="mut" style="font-size:12px;margin:2px 0 8px">'+sc.length+' days · pinch to zoom, drag to scroll, hold for crosshair, double-tap to reset</div></div>'
+     +'<div style="height:260px;position:relative"><canvas id="histCvSpot"></canvas></div>'
+     +'<div class="row" style="padding:0 14px;margin-top:8px"><span>Latest close</span><b>'+fmt2(last[4]/100)+'</b></div></div>';
   }
   if(hasFut){
-    const fc=HIST.fut,first=fc[0],last=fc[fc.length-1];
-    const d0=new Date(first[0]).toISOString().slice(0,10),d1=new Date(last[0]).toISOString().slice(0,10);
-    h+='<div class="box"><b>SENSEX Futures (near month) · Daily</b><div class="mut" style="font-size:12px;margin:2px 0 8px">'+d0+' to '+d1+' ('+fc.length+' days)</div>'
-     +'<canvas id="histCvFut" style="width:100%;height:140px;display:block"></canvas>'
-     +'<div class="row" style="margin-top:8px"><span>Latest close</span><b>'+fmt2(last[4]/100)+'</b></div></div>';
+    const fc=HIST.fut,last=fc[fc.length-1];
+    h+='<div class="box" style="padding:10px 0 14px"><div style="padding:0 14px"><b>SENSEX Futures (near month) · Daily</b><div class="mut" style="font-size:12px;margin:2px 0 8px">'+fc.length+' days</div></div>'
+     +'<div style="height:260px;position:relative"><canvas id="histCvFut"></canvas></div>'
+     +'<div class="row" style="padding:0 14px;margin-top:8px"><span>Latest close</span><b>'+fmt2(last[4]/100)+'</b></div></div>';
   }
   h+='<p class="mut" style="font-size:12px;text-align:center;margin-top:10px">Updated '+(HIST&&HIST.updated?HIST.updated.slice(0,10):'--')+' · Re-run the Termux script and re-upload to refresh.</p>';
   return{t:'Historical data',h};
 }
+
 
 /* ============ contract detail popup ============ */
 function dayStats(c,s){
@@ -1365,6 +1426,7 @@ function sDetail(){
   h+='<div style="display:flex;gap:10px;margin-top:14px"><button class="btn" style="flex:1;background:#0c7a4f" data-act="dbuy" data-id="'+c.id+'">Buy</button><button class="btn" style="flex:1;background:#c0243a" data-act="dsell" data-id="'+c.id+'">Sell</button></div>';
   return{t:'Contract detail',h};
 }
+
 
 /* ============ actions ============ */
 function goFull(on){
@@ -1441,6 +1503,7 @@ function act(a,d,el){
     case 'hideEnd':$('splash').classList.add('hide');break;
     case 'jump':{const v=($('jt').value||'09:15:00').split(':').map(Number);const t=v[0]*3600+v[1]*60+(v[2]||0)-OPEN;jumpTo(t);break}
     case 'setspread':CFG.spread=!CFG.spread;saveCfg();break;
+    case 'toggletheme':THEME=THEME==='dark'?'light':'dark';applyTheme();break;
     case 'savemenu':CFG.slip=Math.max(0,Math.round(+$('cSlip').value||0));CFG.brokerage=Math.max(0,+$('cBrk').value||0);CFG.capital=Math.max(0,+$('cCap').value||0);saveCfg();toast('Saved','ok');break;
     case 'deftab':S.defTab=d.t;break;
     case 'setcfg':{const k=d.k;if(k==='tptype')CFG.tp.type=d.v;else CFG[k]=d.v;break}
@@ -1454,7 +1517,7 @@ function act(a,d,el){
       if(g('dLots')!=null)S.lots=cl(Math.round(g('dLots')||1),1,CFG.maxLots);CFG.lots=S.lots;
       saveCfg();closeSheet();toast('Order defaults applied','ok');break}
   }
-  if(S.sheet&&['deftab','setcfg','togsl','togtp','togtr','setspeed','setspread','chainv','toglv'].includes(a)){
+  if(S.sheet&&['deftab','setcfg','togsl','togtp','togtr','setspeed','setspread','chainv','toglv','toggletheme'].includes(a)){
     // preserve typed values on re-render
     const keep={};['dSl','dTp','dTr','dLots','dMax'].forEach(i=>{if($(i))keep[i]=$(i).value});
     renderSheet(true);Object.keys(keep).forEach(i=>{if($(i))$(i).value=keep[i]});
@@ -1479,6 +1542,7 @@ window.addEventListener('resize',markDirty);
 
 /* ============ boot ============ */
 S.view={s:newView(),o:newView()};
+applyTheme();refreshThemeColors();
 (async function(){
   try{
     await loadData();
