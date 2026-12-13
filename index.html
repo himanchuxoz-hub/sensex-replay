@@ -1276,11 +1276,11 @@ function sChain(){
 
 
 /* ============ historical data (spot + futures) ============ */
-const HV={view:{s:newView(),f:newView()},cross:{s:null,f:null}};
-let HCS={s:null,f:null};
+const HV={view:{s:newView()},cross:{s:null}};
+let HCS={s:null};
 function histCandles(key){
   if(HCS[key])return HCS[key];
-  const src=key==='s'?(HIST&&HIST.spot):(HIST&&HIST.fut);
+  const src=HIST&&HIST.spot;
   const cs=(src||[]).map(c=>({t:c[0],o:c[1],h:c[2],l:c[3],c:c[4],v:c[5]}));
   HCS[key]=cs;return cs;
 }
@@ -1346,15 +1346,10 @@ function drawHistCharts(){
     const cs=histCandles('s');
     if(cs.length){if(!cvS._bound){bindHistChart(cvS,'s');cvS._bound=true}drawChart(cvS,{cs,view:HV.view.s,cross:HV.cross.s,items:[],levels:[],user:[],marks:[],fmtAxis,fmtTime:histFmtTime})}
   }
-  const cvF=$('histCvFut');
-  if(cvF){
-    const cs=histCandles('f');
-    if(cs.length){if(!cvF._bound){bindHistChart(cvF,'f');cvF._bound=true}drawChart(cvF,{cs,view:HV.view.f,cross:HV.cross.f,items:[],levels:[],user:[],marks:[],fmtAxis,fmtTime:histFmtTime})}
-  }
 }
 function sHist(){
-  const hasSpot=HIST&&HIST.spot&&HIST.spot.length,hasFut=HIST&&HIST.fut&&HIST.fut.length;
-  if(!hasSpot&&!hasFut){
+  const hasSpot=HIST&&HIST.spot&&HIST.spot.length;
+  if(!hasSpot){
     return{t:'Historical data',h:'<p class="mut" style="text-align:center;padding:26px 0;line-height:1.6">historical_data.json not found yet.<br><br>Run build_historical_json.py in Termux, then upload the file next to index.html on GitHub.</p>'};
   }
   let h='';
@@ -1362,12 +1357,6 @@ function sHist(){
     const sc=HIST.spot,last=sc[sc.length-1];
     h+='<div class="box" style="padding:10px 0 14px"><div style="padding:0 14px"><b>SENSEX Spot · Daily</b><div class="mut" style="font-size:12px;margin:2px 0 8px">'+sc.length+' days · pinch to zoom, drag to scroll, hold for crosshair, double-tap to reset</div></div>'
      +'<div style="height:260px;position:relative"><canvas id="histCvSpot"></canvas></div>'
-     +'<div class="row" style="padding:0 14px;margin-top:8px"><span>Latest close</span><b>'+fmt2(last[4]/100)+'</b></div></div>';
-  }
-  if(hasFut){
-    const fc=HIST.fut,last=fc[fc.length-1];
-    h+='<div class="box" style="padding:10px 0 14px"><div style="padding:0 14px"><b>SENSEX Futures (near month) · Daily</b><div class="mut" style="font-size:12px;margin:2px 0 8px">'+fc.length+' days</div></div>'
-     +'<div style="height:260px;position:relative"><canvas id="histCvFut"></canvas></div>'
      +'<div class="row" style="padding:0 14px;margin-top:8px"><span>Latest close</span><b>'+fmt2(last[4]/100)+'</b></div></div>';
   }
   h+='<p class="mut" style="font-size:12px;text-align:center;margin-top:10px">Updated '+(HIST&&HIST.updated?HIST.updated.slice(0,10):'--')+' · Re-run the Termux script and re-upload to refresh.</p>';
