@@ -209,6 +209,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       </div>
       <h3 class="hsec">Indices</h3>
       <div class="hticker"><div class="htk"><span>SENSEX</span><b id="hSpot">--</b></div><div id="hSpotChg"></div></div>
+      <button class="pill" data-act="sheet" data-n="hist" style="margin-top:10px;width:100%;text-align:center">View historical data →</button>
     </div>
     <div class="hbot">
       <button class="hnav on" data-act="noop"><i>&#9679;</i><small>Home</small></button>
@@ -411,6 +412,7 @@ function greeks(price,S,K,sec,call){
 }
 
 /* ============ state ============ */
+let HIST=null;
 const S={sec:0,simf:0,speed:1,running:false,started:false,ended:false,last:0,sel:null,tf:{s:1,o:1},view:{s:null,o:null},draft:null,drag:null,cross:{s:null,o:null},
   mode:'tap',lots:1,pos:{},orders:[],trades:[],ledger:[],oid:0,tid:0,realized:0,chg:{brk:0,stt:0,etc:0,sebi:0,stamp:0,gst:0,total:0},deposits:0,
   sheet:null,sheetLive:false,chainView:'mid',dirty:true,pnlPeak:0,toasts:[],home:true,detId:null};
@@ -1097,8 +1099,9 @@ function openSheet(n){
 function closeSheet(){S.sheet=null;$('ov').classList.remove('on');$('sheet').classList.remove('on')}
 function renderSheet(keepScroll){
   const b=$('shB'),top=b.scrollTop,left=(b.querySelector('.det')||{}).scrollLeft;
-  const R={pos:sPos,ord:sOrd,funds:sFunds,pnl:sPnl,chg:sChg,levels:sLevels,menu:sMenu,defs:sDefs,chain:sChain,detail:sDetail}[S.sheet];
+  const R={pos:sPos,ord:sOrd,funds:sFunds,pnl:sPnl,chg:sChg,levels:sLevels,menu:sMenu,defs:sDefs,chain:sChain,detail:sDetail,hist:sHist}[S.sheet];
   const r=R();$('shT').textContent=r.t;b.innerHTML=r.h;
+  if(S.sheet==='hist')setTimeout(drawHistCharts,0);
   if(keepScroll){b.scrollTop=top;const d=b.querySelector('.det');if(d&&left)d.scrollLeft=left}
 }
 function posCard(p){
@@ -1259,6 +1262,57 @@ function sChain(){
   return{t:'Option chain',h:h+'</div>'};
 }
 
+
+/* ============ historical data (spot + futures) ============ */
+function miniChart(id,candles,color){
+  const cv=$(id);if(!cv||!candles||!candles.length)return;
+  const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth||300,h=cv.clientHeight||140;
+  cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  const closes=candles.map(c=>c[4]);
+  let lo=Math.min(...closes),hi=Math.max(...closes);
+  if(hi===lo){hi+=1;lo-=1}
+  const pad=8;
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+  candles.forEach((c,i)=>{
+    const x=pad+(w-2*pad)*(i/Math.max(1,candles.length-1));
+    const y=h-pad-(h-2*pad)*((c[4]-lo)/(hi-lo));
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+}
+function drawHistCharts(){
+  if(!HIST)return;
+  if(HIST.spot&&HIST.spot.length)miniChart('histCvSpot',HIST.spot,'#3a9bff');
+  if(HIST.fut&&HIST.fut.length)miniChart('histCvFut',HIST.fut,'#e0a030');
+}
+function sHist(){
+  const hasSpot=HIST&&HIST.spot&&HIST.spot.length,hasFut=HIST&&HIST.fut&&HIST.fut.length;
+  if(!hasSpot&&!hasFut){
+    return{t:'Historical data',h:'<p class="mut" style="text-align:center;padding:26px 0;line-height:1.6">historical_data.json not found yet.<br><br>Run build_historical_json.py in Termux, then upload the file next to index.html on GitHub.</p>'};
+  }
+  let h='';
+  if(hasSpot){
+    const sc=HIST.spot,first=sc[0],last=sc[sc.length-1];
+    const hi=Math.max(...sc.map(c=>c[2])),lo=Math.min(...sc.map(c=>c[3]));
+    const d0=new Date(first[0]).toISOString().slice(0,10),d1=new Date(last[0]).toISOString().slice(0,10);
+    h+='<div class="box"><b>SENSEX Spot · Daily</b><div class="mut" style="font-size:12px;margin:2px 0 8px">'+d0+' to '+d1+' ('+sc.length+' days)</div>'
+     +'<canvas id="histCvSpot" style="width:100%;height:140px;display:block"></canvas>'
+     +'<div class="row" style="margin-top:8px"><span>All-time high</span><b>'+fmt2(hi/100)+'</b></div>'
+     +'<div class="row"><span>All-time low</span><b>'+fmt2(lo/100)+'</b></div>'
+     +'<div class="row"><span>Latest close</span><b>'+fmt2(last[4]/100)+'</b></div></div>';
+  }
+  if(hasFut){
+    const fc=HIST.fut,first=fc[0],last=fc[fc.length-1];
+    const d0=new Date(first[0]).toISOString().slice(0,10),d1=new Date(last[0]).toISOString().slice(0,10);
+    h+='<div class="box"><b>SENSEX Futures (near month) · Daily</b><div class="mut" style="font-size:12px;margin:2px 0 8px">'+d0+' to '+d1+' ('+fc.length+' days)</div>'
+     +'<canvas id="histCvFut" style="width:100%;height:140px;display:block"></canvas>'
+     +'<div class="row" style="margin-top:8px"><span>Latest close</span><b>'+fmt2(last[4]/100)+'</b></div></div>';
+  }
+  h+='<p class="mut" style="font-size:12px;text-align:center;margin-top:10px">Updated '+(HIST&&HIST.updated?HIST.updated.slice(0,10):'--')+' · Re-run the Termux script and re-upload to refresh.</p>';
+  return{t:'Historical data',h};
+}
 
 /* ============ contract detail popup ============ */
 function dayStats(c,s){
@@ -1429,6 +1483,7 @@ S.view={s:newView(),o:newView()};
   try{
     await loadData();
     autoSelect();
+    try{const hr=await fetch('historical_data.json',{cache:'no-store'});if(hr.ok)HIST=await hr.json()}catch(e){}
     const hs=$('hSensex');hs.disabled=false;hs.querySelector('small').textContent=D.c.filter(c=>!c.e).length+' option contracts · tap to start';
     $('hSpot').textContent=fmt2(spotAt(0)/100);
     markDirty();
