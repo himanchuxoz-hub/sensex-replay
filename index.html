@@ -169,6 +169,27 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 }
 .ico-i{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-left:4px;font-size:17px;opacity:.85;cursor:pointer;vertical-align:middle;color:#8ab4ff}
 .ico-i:active{opacity:1}
+.home{position:absolute;inset:0;z-index:20;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;overflow-y:auto}
+.home.hide{display:none}
+.hhead{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}
+.hhead b{font-size:18px}
+.hbody{padding:4px 18px 90px;flex:1}
+.hsec{font-size:17px;margin:18px 0 10px}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hcard{background:var(--boxbg);border:1px solid var(--boxb);border-radius:16px;padding:16px;text-align:left;color:var(--tx);display:flex;flex-direction:column;gap:6px;font:inherit}
+.hcard b{font-size:16px}
+.hcard small{color:#9a9a9a;font-size:12.5px}
+.hcard:disabled{opacity:.55}
+.hcard.on:not(:disabled){border-color:#3a6cff}
+.hticker{background:var(--boxbg);border:1px solid var(--boxb);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.htk{display:flex;align-items:baseline;gap:10px}
+.htk span{flex:1;font-size:14px;color:#9a9a9a}
+.htk b{font-size:17px}
+.hbot{position:absolute;left:0;right:0;bottom:0;display:flex;background:var(--sheetbg);border-top:1px solid var(--boxb);padding:8px 4px env(safe-area-inset-bottom)}
+.hnav{flex:1;background:none;border:none;color:#9a9a9a;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;padding:6px 0}
+.hnav i{font-style:normal;font-size:18px}
+.hnav small{font-size:11px}
+.hnav.on{color:var(--tx)}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#050505">
@@ -176,8 +197,29 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </head>
 <body>
 <div id="app">
+  <div class="home" id="home">
+    <div class="hhead"><b>SENSEX Practice</b><button class="rb" data-act="sheet" data-n="menu" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="var(--iconcol)" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div>
+    <div class="hbody">
+      <h3 class="hsec">Index Scalper</h3>
+      <div class="hgrid">
+        <button class="hcard on" id="hSensex" data-act="enter" disabled><b>SENSEX</b><small>Loading data...</small></button>
+        <button class="hcard" disabled><b>NIFTY50</b><small>Coming soon</small></button>
+        <button class="hcard" disabled><b>BANKNIFTY</b><small>Coming soon</small></button>
+        <button class="hcard" disabled><b>FINNIFTY</b><small>Coming soon</small></button>
+      </div>
+      <h3 class="hsec">Indices</h3>
+      <div class="hticker"><div class="htk"><span>SENSEX</span><b id="hSpot">--</b></div><div id="hSpotChg"></div></div>
+    </div>
+    <div class="hbot">
+      <button class="hnav on" data-act="noop"><i>&#9679;</i><small>Home</small></button>
+      <button class="hnav" data-act="sheet" data-n="chain"><i>&#9776;</i><small>Chain</small></button>
+      <button class="hnav" data-act="sheet" data-n="pos"><i>&#9636;</i><small>Positions</small></button>
+      <button class="hnav" data-act="sheet" data-n="ord"><i>&#8645;</i><small>Orders</small></button>
+      <button class="hnav" data-act="sheet" data-n="funds"><i>&#8377;</i><small>Funds</small></button>
+    </div>
+  </div>
   <div class="top">
-    <button class="rb" id="bPlay" data-act="toggle" aria-label="Play/Pause"></button>
+    <button class="rb" data-act="gohome" aria-label="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="var(--iconcol)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></svg></button><button class="rb" id="bPlay" data-act="toggle" aria-label="Play/Pause"></button>
     <div class="chips" id="chips">
       <button class="chip" id="cSpeed" data-act="speed">1x</button>
       <button class="chip" data-act="full" aria-label="Full screen">⛶</button>
@@ -249,7 +291,7 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   <div class="ov" id="ov" data-act="close"></div>
   <div class="sheet" id="sheet"><div class="sh"><span id="shT"></span><button data-act="close">✕</button></div><div class="sb" id="shB"></div></div>
 
-  <div class="splash" id="splash">
+  <div class="splash hide" id="splash">
     <h1>SENSEX Replay</h1>
     <p>10 Dec 2026 (Thursday, expiry day). The day plays second by second, exactly like the live market: 09:15:00 → 15:30:00. At 1x one minute really takes one minute.</p>
     <div class="k"><span>Lot = 20</span><span>Virtual funds</span><span>Charges included</span><span id="spInfo"></span></div>
@@ -371,7 +413,7 @@ function greeks(price,S,K,sec,call){
 /* ============ state ============ */
 const S={sec:0,simf:0,speed:1,running:false,started:false,ended:false,last:0,sel:null,tf:{s:1,o:1},view:{s:null,o:null},draft:null,drag:null,cross:{s:null,o:null},
   mode:'tap',lots:1,pos:{},orders:[],trades:[],ledger:[],oid:0,tid:0,realized:0,chg:{brk:0,stt:0,etc:0,sebi:0,stamp:0,gst:0,total:0},deposits:0,
-  sheet:null,sheetLive:false,chainView:'mid',dirty:true,pnlPeak:0,toasts:[]};
+  sheet:null,sheetLive:false,chainView:'mid',dirty:true,pnlPeak:0,toasts:[],home:true,detId:null};
 S.lots=CFG.lots;
 function spotRs(s){return spotAt(s==null?S.sec:s)/100}
 function curSpotPaise(){return spotAt(S.sec)}
@@ -991,6 +1033,7 @@ function selContract(){return CON[S.sel]}
 function chgTxt(cur,base,f){const d=cur-base,p=base?d/base*100:0;return '<small class="'+(d>=0?'up':'dn')+'">'+(d>=0?'+':'-')+f(Math.abs(d))+' ('+(d>=0?'+':'-')+Math.abs(p).toFixed(2)+'%)</small>'}
 function render(){
   const s=S.sec;
+  if(S.home){const sp3=spotAt(s),so3=D.spot[0][0];const hsp=$('hSpot');if(hsp)hsp.textContent=fmt2(sp3/100);const hc=$('hSpotChg');if(hc)hc.innerHTML=chgTxt(sp3,so3,v=>fmt2(v/100))}
   $('cClock').textContent=clockStr(s);
   $('prog').style.width=(s/LAST*100)+'%';
   $('cSpeed').textContent=S.speed+'x';
@@ -1306,6 +1349,8 @@ function autoSelect(){
 function act(a,d,el){
   switch(a){
     case 'start':if(matchMedia('(pointer:coarse)').matches)goFull(true);$('splash').classList.add('hide');S.started=true;S.running=true;lastTs=0;break;
+    case 'enter':{if(!S.started){if(matchMedia('(pointer:coarse)').matches)goFull(true);S.started=true;S.running=true;lastTs=0}S.home=false;$('home').classList.add('hide');break}
+    case 'gohome':S.running=false;S.home=true;$('home').classList.remove('hide');closeSheet();break;
     case 'toggle':if(!S.started||S.ended)return;S.running=!S.running;if(S.running){S.simf=Math.max(S.simf,S.sec)}break;
     case 'speed':{const i=SPEEDS.indexOf(S.speed);S.speed=SPEEDS[(i+1)%SPEEDS.length];break}
     case 'setspeed':S.speed=+d.v;break;
@@ -1384,10 +1429,10 @@ S.view={s:newView(),o:newView()};
   try{
     await loadData();
     autoSelect();
-    $('spInfo').textContent=D.c.filter(c=>!c.e).length+' option contracts';
-    const b=$('bStart');b.disabled=false;b.textContent='Start 09:15 · 1x speed';
+    const hs=$('hSensex');hs.disabled=false;hs.querySelector('small').textContent=D.c.filter(c=>!c.e).length+' option contracts · tap to start';
+    $('hSpot').textContent=fmt2(spotAt(0)/100);
     markDirty();
-  }catch(e){$('bStart').textContent='Error: '+e.message}
+  }catch(e){const hs=$('hSensex');if(hs)hs.querySelector('small').textContent='Error: '+e.message}
   requestAnimationFrame(loop);
   window.__sim={S,act,placeOrder,jumpTo,CON,CE,PE,STR,greeks,chargesFor,quote,ltpAt,spotAt,netPnl,avail,unreal,usedMargin,resetDay,endDay,exitPos,CFG};
 })();
